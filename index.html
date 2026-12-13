@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102b22">
+<title>Tirage au sort familial</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+:root{--bg:#0b1713;--panel:#142820;--panel2:#1b352a;--gold:#e5bd70;--gold2:#f4d99e;--text:#f7f4ec;--muted:#b8c5bd;--line:#345044;--danger:#e58b83;--green:#8bc7a1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#254536 0,#10231b 42%,#09130f 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:22px}
+button,select,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:760px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.04em}
+.brand-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:#18251d;display:grid;place-items:center;font-size:19px;box-shadow:0 7px 24px #0005}
+.admin-open{border:1px solid var(--line);background:#ffffff0b;color:var(--gold2);width:44px;height:44px;border-radius:14px;font-size:17px}
+.hero{text-align:center;margin:22px 0 25px}
+.hero-icon{font-size:30px;color:var(--gold);margin-bottom:12px}
+h1{font-family:Georgia,serif;font-size:clamp(30px,7vw,45px);font-weight:600;margin:0 0 9px}
+.subtitle{color:var(--muted);margin:0;line-height:1.6}
+.panel{background:linear-gradient(145deg,#193328f2,#10231cf2);border:1px solid #ffffff17;border-radius:24px;padding:clamp(20px,5vw,34px);box-shadow:0 20px 60px #0004}
+.field-label{display:block;color:var(--gold2);font-weight:700;font-size:14px;margin:0 0 10px}
+.select-wrap{position:relative}
+.select-wrap i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--gold);pointer-events:none}
+select{appearance:none;width:100%;padding:15px 42px 15px 44px;border-radius:14px;border:1px solid var(--line);background:#0d1e17;color:var(--text);outline:none}
+select:focus{border-color:var(--gold)}
+.select-wrap:after{content:"";position:absolute;right:17px;top:45%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);pointer-events:none}
+.primary{width:100%;border:0;border-radius:14px;padding:16px 18px;margin-top:18px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#17251d;font-weight:850;font-size:16px;box-shadow:0 8px 24px #d9ad5b30;transition:transform .2s,filter .2s}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.primary i{margin-right:9px}
+.progress-area{margin-top:25px}
+.progress-head{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px;margin-bottom:9px}
+.progress-head strong{color:var(--gold2)}
+.progress-track{height:8px;border-radius:20px;background:#07130e;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#9dbe85,var(--gold));border-radius:20px;transition:width .35s}
+.note{font-size:12px;color:#aab9b0;text-align:center;line-height:1.6;margin:18px 0 0}
+.result{display:none;margin-top:20px;text-align:center;border:1px solid #c9a45d66;background:linear-gradient(145deg,#243e30,#14291f);border-radius:22px;padding:25px 20px}
+.result.show{display:block;animation:appear .35s ease}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.result-kicker{font-size:12px;letter-spacing:.18em;color:var(--gold2);font-weight:800}
+.result-gift{font-size:40px;color:var(--gold);margin:14px 0}
+.result-name{font-family:Georgia,serif;font-size:clamp(30px,8vw,42px);color:var(--gold2);margin:7px 0 14px;overflow-wrap:anywhere}
+.result p{color:var(--muted);margin:0}
+.result-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.secondary{flex:1;min-width:140px;border:1px solid #ffffff28;background:#ffffff0c;color:var(--text);padding:12px;border-radius:12px;font-weight:700}
+.secondary i{margin-right:7px;color:var(--gold2)}
+.finish{display:none;text-align:center;margin-top:18px;padding:24px;border:1px solid #8bc7a155;border-radius:20px;background:#18382a}
+.finish.show{display:block}
+.finish i{font-size:30px;color:var(--green);margin-bottom:10px}
+.footer{text-align:center;color:#82968b;font-size:11px;margin:20px 0}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:18px;overflow:auto;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-box{width:min(100%,620px);max-height:90vh;overflow:auto;background:#13271e;border:1px solid #ffffff25;border-radius:22px;padding:24px;box-shadow:0 25px 80px #0009}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.modal-head h2{font-family:Georgia,serif;margin:0;font-size:25px}
+.close{border:0;background:#ffffff12;color:var(--text);width:38px;height:38px;border-radius:12px}
+.admin-login{display:grid;gap:12px}
+.admin-login input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0b1a13;color:white;outline:none}
+.error{color:var(--danger);font-size:13px;min-height:18px}
+.admin-content{display:none}
+.admin-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}
+.stat{flex:1;min-width:120px;background:#0c1c14;border:1px solid var(--line);border-radius:13px;padding:13px}
+.stat small{display:block;color:var(--muted);margin-bottom:5px}
+.stat strong{font-size:22px;color:var(--gold2)}
+.admin-list{display:grid;gap:8px}
+.admin-row{display:flex;justify-content:space-between;gap:15px;align-items:center;background:#0d1e16;border:1px solid #ffffff12;padding:12px 14px;border-radius:12px}
+.admin-row span:first-child{font-weight:700}
+.admin-row span:last-child{color:var(--gold2);text-align:right}
+.admin-row .pending{color:var(--muted)}
+.admin-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.danger{border:1px solid #b95f5866;background:#542c28;color:#ffe4df;border-radius:12px;padding:12px 15px;font-weight:700}
+.admin-hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:15px}
+@media(max-width:480px){body{padding:14px}.panel{border-radius:20px}.result-actions{flex-direction:column}.secondary{width:100%}.admin-row{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon"><i class="fa-solid fa-gift"></i></div><span>FAMILY DRAW</span></div>
+    <button class="admin-open" id="openAdmin" aria-label="Administration" title="Administration"><i class="fa-solid fa-user-shield"></i></button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-icon"><i class="fa-solid fa-star"></i></div>
+    <h1>Le tirage familial</h1>
+    <p class="subtitle">Un nom pour offrir, une surprise à préparer.<br>Que la magie du partage commence !</p>
+  </section>
+
+  <main class="panel">
+    <label class="field-label" for="participant">1. Sélectionne ton nom</label>
+    <div class="select-wrap">
+      <i class="fa-solid fa-user"></i>
+      <select id="participant"><option value="">Choisir mon nom…</option></select>
+    </div>
+    <button class="primary" id="drawBtn" disabled><i class="fa-solid fa-dice"></i> Effectuer mon tirage</button>
+
+    <div class="progress-area">
+      <div class="progress-head"><span><i class="fa-solid fa-chart-simple"></i> Tirages effectués</span><strong id="progressText">0 / 11</strong></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <p class="note"><i class="fa-solid fa-lock"></i> Ton résultat est personnel. Après l'avoir consulté, masque-le avant de passer le téléphone à la personne suivante.</p>
+
+    <section class="result" id="result">
+      <div class="result-kicker">TON TIRAGE EST PRÊT</div>
+      <div class="result-gift"><i class="fa-solid fa-gift"></i></div>
+      <p>Cette année, tu offres un cadeau à :</p>
+      <div class="result-name" id="resultName"></div>
+      <p><i class="fa-solid fa-heart" style="color:var(--gold)"></i> Garde ce nom secret !</p>
+      <div class="result-actions">
+        <button class="secondary" id="downloadBtn"><i class="fa-solid fa-download"></i> Télécharger ma carte</button>
+        <button class="secondary" id="hideBtn"><i class="fa-solid fa-eye-slash"></i> Masquer le résultat</button>
+      </div>
+    </section>
+
+    <section class="finish" id="finish">
+      <i class="fa-solid fa-circle-check"></i>
+      <h2>Tous les tirages sont terminés !</h2>
+      <p>Chaque participant a reçu une personne à gâter. Joyeuses fêtes !</p>
+    </section>
+  </main>
+  <div class="footer">Une activité familiale placée sous le signe du partage <i class="fa-solid fa-heart" style="color:#d8ad65"></i></div>
+</div>
+
+<div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="adminTitle"><i class="fa-solid fa-user-shield" style="color:var(--gold)"></i> Administration</h2>
+      <button class="close" id="closeAdmin" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="adminLogin" class="admin-login">
+      <p class="subtitle">Entre le code administrateur pour consulter les tirages.</p>
+      <input type="password" id="adminCode" placeholder="Code administrateur" inputmode="numeric">
+      <button class="primary" id="loginBtn"><i class="fa-solid fa-unlock-keyhole"></i> Accéder</button>
+      <div class="error" id="loginError"></div>
+    </div>
+    <div class="admin-content" id="adminContent">
+      <div class="admin-stats">
+        <div class="stat"><small>Participants</small><strong id="totalStat">11</strong></div>
+        <div class="stat"><small>Tirages faits</small><strong id="doneStat">0</strong></div>
+      </div>
+      <div class="admin-list" id="adminList"></div>
+      <div class="admin-actions">
+        <button class="danger" id="resetBtn"><i class="fa-solid fa-rotate-left"></i> Réinitialiser le tirage</button>
+      </div>
+      <p class="admin-hint"><i class="fa-solid fa-triangle-exclamation"></i> Le code et les données sont enregistrés dans ce fichier et dans le navigateur. Cette protection convient à un usage familial simple, mais ne constitue pas une sécurité informatique : une personne sachant inspecter le code ou le stockage du navigateur pourrait voir les attributions.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const PARTICIPANTS = ["Papa","Maman","Douce","Verro","Prisca","Pierre","Amédée","George","Emma","Janice","Rachel"];
+  const ADMIN_CODE = "0810";
+  const STORAGE_KEY = "family_draw_v2";
+  const $ = id => document.getElementById(id);
+
+  let state = loadState();
+  let currentResultOwner = "";
+
+  function isValid(s) {
+    if (!s || !s.assignments || !Array.isArray(s.completed)) return false;
+    const keys = Object.keys(s.assignments);
+    const values = Object.values(s.assignments);
+    if (keys.length !== PARTICIPANTS.length || PARTICIPANTS.some(n => !keys.includes(n))) return false;
+    if (values.length !== PARTICIPANTS.length || new Set(values).size !== PARTICIPANTS.length) return false;
+    if (values.some(v => !PARTICIPANTS.includes(v))) return false;
+    if (PARTICIPANTS.some(n => s.assignments[n] === n)) return false;
+    if (s.assignments.Papa === "Maman" || s.assignments.Maman === "Papa") return false;
+    if (s.completed.some(n => !PARTICIPANTS.includes(n)) || new Set(s.completed).size !== s.completed.length) return false;
+    return true;
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Recherche par retour arrière : garantit une attribution complète sans doublon.
+  function generateAssignments() {
+    const order = shuffle(PARTICIPANTS);
+    const assigned = {};
+    const used = new Set();
+
+    function backtrack(index) {
+      if (index === order.length) return true;
+      const giver = order[index];
+      const candidates = shuffle(PARTICIPANTS.filter(receiver =>
+        !used.has(receiver) &&
+        receiver !== giver &&
+        !(giver === "Papa" && receiver === "Maman") &&
+        !(giver === "Maman" && receiver === "Papa")
+      ));
+      for (const receiver of candidates) {
+        assigned[giver] = receiver;
+        used.add(receiver);
+        if (backtrack(index + 1)) return true;
+        used.delete(receiver);
+        delete assigned[giver];
+      }
+      return false;
+    }
+
+    if (!backtrack(0)) throw new Error("Impossible de générer les attributions.");
+    return assigned;
+  }
+
+  function freshState() {
+    return { assignments: generateAssignments(), completed: [] };
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (isValid(saved)) return saved;
+    } catch (_) {}
+    const fresh = freshState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+
+  function render() {
+    const select = $("participant");
+    const selected = select.value;
+    select.innerHTML = '<option value="">Choisir mon nom…</option>';
+    PARTICIPANTS.filter(n => !state.completed.includes(n)).forEach(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+    if (selected && !state.completed.includes(selected)) select.value = selected;
+    $("drawBtn").disabled = !select.value || state.completed.length === PARTICIPANTS.length;
+    $("progressText").textContent = `${state.completed.length} / ${PARTICIPANTS.length}`;
+    $("progressFill").style.width = `${state.completed.length / PARTICIPANTS.length * 100}%`;
+    $("finish").classList.toggle("show", state.completed.length === PARTICIPANTS.length);
+    if (state.completed.length === PARTICIPANTS.length) {
+      select.disabled = true;
+      $("drawBtn").disabled = true;
+    } else {
+      select.disabled = false;
+    }
+    if ($("adminContent").style.display === "block") renderAdmin();
+  }
+
+  $("participant").addEventListener("change", () => {
+    $("drawBtn").disabled = !$("participant").value;
+  });
+
+  $("drawBtn").addEventListener("click", () => {
+    const giver = $("participant").value;
+    if (!giver || state.completed.includes(giver)) return;
+    const receiver = state.assignments[giver];
+    if (!receiver) return;
+    state.completed.push(giver);
+    saveState();
+    currentResultOwner = giver;
+    $("resultName").textContent = receiver;
+    $("result").classList.add("show");
+    $("participant").value = "";
+    render();
+    $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+  });
+
+  $("hideBtn").addEventListener("click", () => {
+    $("result").classList.remove("show");
+    currentResultOwner = "";
+    $("resultName").textContent = "";
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  $("downloadBtn").addEventListener("click", async () => {
+    if (!currentResultOwner) return;
+    await document.fonts.ready;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+    bg.addColorStop(0, "#193c2c");
+    bg.addColorStop(1, "#091a12");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Cadre décoratif
+    ctx.strokeStyle = "#dcb96f";
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(55, 55, 970, 1240, 42); ctx.stroke();
+    ctx.strokeStyle = "#dcb96f66";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(78, 78, 924, 1194, 30); ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e8c985";
+    ctx.font = '900 42px "Font Awesome 6 Free"';
+    ctx.fillText("\uf06b", 540, 330);
+    ctx.font = "bold 30px Arial, sans-serif";
+    ctx.letterSpacing = "8px";
+    ctx.fillText("FAMILY DRAW", 540, 430);
+    ctx.fillStyle = "#f8f2e4";
+    ctx.font = "52px Georgia, serif";
+    ctx.fillText("Une surprise t'attend !", 540, 560);
+    ctx.fillStyle = "#c9d6cc";
+    ctx.font = "34px Arial, sans-serif";
+    ctx.fillText(`${currentResultOwner}, cette année tu offres`, 540, 700);
+    ctx.fillStyle = "#e8c985";
+    ctx.font = "bold 82px Georgia, serif";
+    wrapCanvasText(ctx, $("resultName").textContent, 540, 830, 850, 96);
+    ctx.fillStyle = "#c9d6cc";
+    ctx.font = "32px Arial, sans-serif";
+    ctx.fillText("Garde ce nom secret !", 540, 1030);
+    ctx.fillStyle = "#e8c985";
+    ctx.font = '900 32px "Font Awesome 6 Free"';
+    ctx.fillText("\uf004", 540, 1150);
+    ctx.fillStyle = "#9fb3a5";
+    ctx.font = "24px Arial, sans-serif";
+    ctx.fillText("Le partage rend la famille plus belle.", 540, 1210);
+
+    const link = document.createElement("a");
+    link.download = `tirage-${currentResultOwner.toLowerCase()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  });
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(" ");
+    let line = "";
+    const lines = [];
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line); line = word;
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    const startY = y - ((lines.length - 1) * lineHeight) / 2;
+    lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
+  }
+
+  $("openAdmin").addEventListener("click", () => {
+    $("adminModal").classList.add("show");
+    $("adminLogin").style.display = "grid";
+    $("adminContent").style.display = "none";
+    $("adminCode").value = "";
+    $("loginError").textContent = "";
+    $("adminCode").focus();
+  });
+  $("closeAdmin").addEventListener("click", () => $("adminModal").classList.remove("show"));
+  $("adminModal").addEventListener("click", e => {
+    if (e.target === $("adminModal")) $("adminModal").classList.remove("show");
+  });
+
+  function login() {
+    if ($("adminCode").value === ADMIN_CODE) {
+      $("adminLogin").style.display = "none";
+      $("adminContent").style.display = "block";
+      renderAdmin();
+    } else {
+      $("loginError").textContent = "Code incorrect. Réessaie.";
+      $("adminCode").select();
+    }
+  }
+  $("loginBtn").addEventListener("click", login);
+  $("adminCode").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+
+  function renderAdmin() {
+    $("totalStat").textContent = PARTICIPANTS.length;
+    $("doneStat").textContent = state.completed.length;
+    $("adminList").innerHTML = "";
+    PARTICIPANTS.forEach(name => {
+      const row = document.createElement("div");
+      row.className = "admin-row";
+      const who = document.createElement("span");
+      who.textContent = name;
+      const result = document.createElement("span");
+      if (state.completed.includes(name)) {
+        result.innerHTML = '<i class="fa-solid fa-check-circle"></i> ';
+        result.append(document.createTextNode(state.assignments[name]));
+      } else {
+        result.className = "pending";
+        result.innerHTML = '<i class="fa-regular fa-clock"></i> En attente';
+      }
+      row.append(who, result);
+      $("adminList").appendChild(row);
+    });
+  }
+
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("Réinitialiser tous les tirages ? Les résultats actuels seront remplacés.")) return;
+    state = freshState();
+    saveState();
+    $("result").classList.remove("show");
+    $("resultName").textContent = "";
+    currentResultOwner = "";
+    render();
+    renderAdmin();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
