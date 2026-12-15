@@ -137,7 +137,7 @@ select:focus{border-color:var(--gold)}
     </div>
     <div id="adminLogin" class="admin-login">
       <p class="subtitle">Entre le code administrateur pour consulter les tirages.</p>
-      <input type="password" id="adminCode" placeholder="Code administrateur" inputmode="numeric">
+      <input type="password" id="adminCode" placeholder="Code administrateur" inputmode="text" autocomplete="off">
       <button class="primary" id="loginBtn"><i class="fa-solid fa-unlock-keyhole"></i> Accéder</button>
       <div class="error" id="loginError"></div>
     </div>
@@ -155,7 +155,7 @@ select:focus{border-color:var(--gold)}
       </div>
       <div class="backup-status" id="backupStatus" aria-live="polite"></div>
       <p class="admin-hint"><i class="fa-solid fa-cloud"></i> Le tirage est synchronisé automatiquement avec Firebase Firestore. Tu peux aussi télécharger une sauvegarde JSON. La restauration remplace le tirage cloud actuel.</p>
-      <p class="admin-hint"><i class="fa-solid fa-triangle-exclamation"></i> Mode gratuit simplifié : les règles actuelles autorisent tout utilisateur connecté anonymement à lire et modifier le document partagé. Les attributions ne sont donc pas confidentielles contre une personne techniquement avertie. Le code administrateur 0810 est également visible dans le JavaScript.</p>
+      <p class="admin-hint"><i class="fa-solid fa-triangle-exclamation"></i> Mode gratuit simplifié : les règles actuelles autorisent tout utilisateur connecté anonymement à lire et modifier le document partagé. Les attributions ne sont donc pas confidentielles contre une personne techniquement avertie. Le code administrateur M0810 est également visible dans le JavaScript.</p>
     </div>
   </div>
 </div>
@@ -180,7 +180,7 @@ await signInAnonymously(auth);
 const drawRef = doc(db, "familydraw", "tirage2026");
 
   const PARTICIPANTS = ["Papa","Maman","Douce","Verro","Prisca","Pierre","Amédée","George","Emma","Janice","Rachel"];
-  const ADMIN_CODE = "0810";
+  const ADMIN_CODE = "M0810";
   const $ = id => document.getElementById(id);
 
   const INITIAL_STATE = {
