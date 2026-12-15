@@ -106,7 +106,7 @@ select:focus{border-color:var(--gold)}
       <div class="progress-head"><span><i class="fa-solid fa-chart-simple"></i> Tirages effectués</span><strong id="progressText">0 / 11</strong></div>
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
     </div>
-    <p class="note"><i class="fa-solid fa-lock"></i> Ton résultat est personnel. Après l'avoir consulté, masque-le avant de passer le téléphone à la personne suivante. Verro est attribué à Maman et Douce à Papa.</p>
+    <p class="note"><i class="fa-solid fa-cloud"></i> Sauvegarde cloud activée. Ton résultat est personnel. Après l'avoir consulté, masque-le avant de passer le téléphone à la personne suivante. Verro est attribué à Maman et Douce à Papa.</p>
 
     <section class="result" id="result">
       <div class="result-kicker">TON TIRAGE EST PRÊT</div>
@@ -154,21 +154,45 @@ select:focus{border-color:var(--gold)}
         <button class="danger" id="resetBtn"><i class="fa-solid fa-rotate-left"></i> Réinitialiser le tirage</button>
       </div>
       <div class="backup-status" id="backupStatus" aria-live="polite"></div>
-      <p class="admin-hint"><i class="fa-solid fa-floppy-disk"></i> Le tirage est automatiquement enregistré sur ce navigateur. Télécharge régulièrement une sauvegarde JSON pour pouvoir le récupérer si tu changes de téléphone ou de navigateur. Pour restaurer, sélectionne une sauvegarde précédente. La restauration remplace le tirage actuel.</p>
-      <p class="admin-hint"><i class="fa-solid fa-triangle-exclamation"></i> Le code et les données sont enregistrés dans ce fichier et dans le navigateur. Cette protection convient à un usage familial simple, mais ne constitue pas une sécurité informatique : une personne sachant inspecter le code ou le stockage du navigateur pourrait voir les attributions.</p>
+      <p class="admin-hint"><i class="fa-solid fa-cloud"></i> Le tirage est synchronisé automatiquement avec Firebase Firestore. Tu peux aussi télécharger une sauvegarde JSON. La restauration remplace le tirage cloud actuel.</p>
+      <p class="admin-hint"><i class="fa-solid fa-triangle-exclamation"></i> Mode gratuit simplifié : les règles actuelles autorisent tout utilisateur connecté anonymement à lire et modifier le document partagé. Les attributions ne sont donc pas confidentielles contre une personne techniquement avertie. Le code administrateur 0810 est également visible dans le JavaScript.</p>
     </div>
   </div>
 </div>
 
-<script>
-(() => {
-  "use strict";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDzhCl9bicIh74Xau_kmU-CHEYsIEV1Rfs",
+  authDomain: "familydraw.firebaseapp.com",
+  projectId: "familydraw",
+  storageBucket: "familydraw.firebasestorage.app",
+  messagingSenderId: "1027832885256",
+  appId: "1:1027832885256:web:76ad1d5c5c08e4d9eca1bd"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+await signInAnonymously(auth);
+const drawRef = doc(db, "familydraw", "tirage2026");
+
   const PARTICIPANTS = ["Papa","Maman","Douce","Verro","Prisca","Pierre","Amédée","George","Emma","Janice","Rachel"];
   const ADMIN_CODE = "0810";
-  const STORAGE_KEY = "family_draw_v2";
   const $ = id => document.getElementById(id);
 
-  let state = loadState();
+  const INITIAL_STATE = {
+    assignments: {
+      Verro: "Maman", Janice: "Prisca", Emma: "Pierre",
+      Maman: "Emma", Douce: "Papa", George: "Amédée",
+      Papa: "George", Prisca: "Douce", Pierre: "Verro",
+      Amédée: "Rachel", Rachel: "Janice"
+    },
+    completed: ["Verro", "Janice", "Emma", "Maman", "Douce", "George"]
+  };
+  let state = await loadCloudState();
   let currentResultOwner = "";
 
   function isValid(s) {
@@ -230,19 +254,43 @@ select:focus{border-color:var(--gold)}
     return { assignments: generateAssignments(), completed: [] };
   }
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  async function saveState() {
+    await setDoc(drawRef, { state, updatedAt: new Date().toISOString() }, { merge: true });
   }
 
-  function loadState() {
+  async function loadCloudState() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (isValid(saved)) return saved;
-    } catch (_) {}
-    const fresh = freshState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-    return fresh;
+      const snap = await getDoc(drawRef);
+      if (snap.exists()) {
+        const cloudState = snap.data().state;
+        if (isValid(cloudState)) return cloudState;
+        throw new Error("Les données Firestore existent mais leur structure est invalide.");
+      }
+      await setDoc(drawRef, { state: INITIAL_STATE, updatedAt: new Date().toISOString() });
+      return INITIAL_STATE;
+    } catch (error) {
+      console.error("Firebase load error:", error);
+      alert("Impossible de charger le tirage depuis Firebase. Vérifie les règles Firestore et l'authentification anonyme. Détail : " + error.message);
+      return INITIAL_STATE;
+    }
   }
+
+  onSnapshot(drawRef, snap => {
+    if (!snap.exists()) return;
+    const cloudState = snap.data().state;
+    if (isValid(cloudState)) {
+      state = cloudState;
+      render();
+      if (currentResultOwner && !state.completed.includes(currentResultOwner)) {
+        currentResultOwner = "";
+        $("result").classList.remove("show");
+      }
+    }
+  }, error => {
+    console.error("Firestore sync error:", error);
+    const status = $("backupStatus");
+    if (status) status.textContent = "Erreur de synchronisation Firebase : " + error.message;
+  });
 
   function render() {
     const select = $("participant");
@@ -272,19 +320,33 @@ select:focus{border-color:var(--gold)}
     $("drawBtn").disabled = !$("participant").value;
   });
 
-  $("drawBtn").addEventListener("click", () => {
+  $("drawBtn").addEventListener("click", async () => {
     const giver = $("participant").value;
     if (!giver || state.completed.includes(giver)) return;
-    const receiver = state.assignments[giver];
-    if (!receiver) return;
-    state.completed.push(giver);
-    saveState();
-    currentResultOwner = giver;
-    $("resultName").textContent = receiver;
-    $("result").classList.add("show");
-    $("participant").value = "";
-    render();
-    $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+    $("drawBtn").disabled = true;
+    try {
+      let receiver = "";
+      await runTransaction(db, async transaction => {
+        const snap = await transaction.get(drawRef);
+        if (!snap.exists()) throw new Error("Le tirage n'existe pas dans le cloud.");
+        const latest = snap.data().state;
+        if (!isValid(latest)) throw new Error("Les données du tirage sont invalides.");
+        if (latest.completed.includes(giver)) throw new Error("Cette personne a déjà effectué son tirage.");
+        receiver = latest.assignments[giver];
+        latest.completed.push(giver);
+        transaction.set(drawRef, { state: latest, updatedAt: new Date().toISOString() }, { merge: true });
+        state = latest;
+      });
+      currentResultOwner = giver;
+      $("resultName").textContent = receiver;
+      $("result").classList.add("show");
+      $("participant").value = "";
+      render();
+      $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+    } catch (error) {
+      alert(error.message || "Le tirage n'a pas pu être enregistré.");
+      render();
+    }
   });
 
   $("hideBtn").addEventListener("click", () => {
@@ -448,7 +510,7 @@ select:focus{border-color:var(--gold)}
         assignments: { ...restoredState.assignments },
         completed: [...restoredState.completed]
       };
-      saveState();
+      await saveState();
       currentResultOwner = "";
       $("result").classList.remove("show");
       $("resultName").textContent = "";
@@ -462,10 +524,10 @@ select:focus{border-color:var(--gold)}
     }
   });
 
-  $("resetBtn").addEventListener("click", () => {
+  $("resetBtn").addEventListener("click", async () => {
     if (!confirm("Réinitialiser tous les tirages ? Les résultats actuels seront remplacés.")) return;
     state = freshState();
-    saveState();
+    await saveState();
     $("result").classList.remove("show");
     $("resultName").textContent = "";
     currentResultOwner = "";
@@ -474,7 +536,6 @@ select:focus{border-color:var(--gold)}
   });
 
   render();
-})();
 </script>
 </body>
 </html>
