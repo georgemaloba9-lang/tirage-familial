@@ -78,6 +78,10 @@ select:focus{border-color:var(--gold)}
     .backup-status{font-size:12px;color:var(--green);min-height:18px;margin-top:10px}
 .danger{border:1px solid #b95f5866;background:#542c28;color:#ffe4df;border-radius:12px;padding:12px 15px;font-weight:700}
 .admin-hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:15px}
+    .password-box{margin-top:20px;padding:16px;background:#0c1c14;border:1px solid var(--line);border-radius:14px;display:grid;gap:10px}
+    .password-box h3{font-size:16px;margin:0 0 3px;color:var(--gold2)}
+    .password-box input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#09170f;color:white;outline:none}
+    .password-status{font-size:12px;min-height:17px;color:var(--green)}
 @media(max-width:480px){body{padding:14px}.panel{border-radius:20px}.result-actions{flex-direction:column}.secondary{width:100%}.admin-row{font-size:13px}}
 </style>
 </head>
@@ -147,6 +151,14 @@ select:focus{border-color:var(--gold)}
         <div class="stat"><small>Tirages faits</small><strong id="doneStat">0</strong></div>
       </div>
       <div class="admin-list" id="adminList"></div>
+      <div class="password-box">
+        <h3><i class="fa-solid fa-key"></i> Modifier le code administrateur</h3>
+        <input type="password" id="currentAdminPassword" placeholder="Code actuel" autocomplete="current-password">
+        <input type="password" id="newAdminPassword" placeholder="Nouveau code (4 caractères minimum)" autocomplete="new-password">
+        <input type="password" id="confirmAdminPassword" placeholder="Confirmer le nouveau code" autocomplete="new-password">
+        <button class="backup-btn" id="changeAdminPasswordBtn"><i class="fa-solid fa-floppy-disk"></i> Enregistrer le nouveau code</button>
+        <div class="password-status" id="passwordStatus" aria-live="polite"></div>
+      </div>
       <div class="admin-actions">
         <button class="backup-btn" id="backupBtn"><i class="fa-solid fa-download"></i> Sauvegarder le tirage</button>
         <button class="backup-btn" id="restoreBtn"><i class="fa-solid fa-upload"></i> Restaurer une sauvegarde</button>
@@ -180,7 +192,7 @@ await signInAnonymously(auth);
 const drawRef = doc(db, "familydraw", "tirage2026");
 
   const PARTICIPANTS = ["Papa","Maman","Douce","Verro","Prisca","Pierre","Amédée","George","Emma","Janice","Rachel"];
-  const ADMIN_CODE = "M0810";
+  let adminCode = "M0810";
   const $ = id => document.getElementById(id);
 
   const INITIAL_STATE = {
@@ -262,11 +274,15 @@ const drawRef = doc(db, "familydraw", "tirage2026");
     try {
       const snap = await getDoc(drawRef);
       if (snap.exists()) {
-        const cloudState = snap.data().state;
+        const cloudData = snap.data();
+        if (typeof cloudData.adminCode === "string" && cloudData.adminCode.length >= 4) {
+          adminCode = cloudData.adminCode;
+        }
+        const cloudState = cloudData.state;
         if (isValid(cloudState)) return cloudState;
         throw new Error("Les données Firestore existent mais leur structure est invalide.");
       }
-      await setDoc(drawRef, { state: INITIAL_STATE, updatedAt: new Date().toISOString() });
+      await setDoc(drawRef, { state: INITIAL_STATE, adminCode, updatedAt: new Date().toISOString() });
       return INITIAL_STATE;
     } catch (error) {
       console.error("Firebase load error:", error);
@@ -438,7 +454,7 @@ const drawRef = doc(db, "familydraw", "tirage2026");
   });
 
   function login() {
-    if ($("adminCode").value === ADMIN_CODE) {
+    if ($("adminCode").value === adminCode) {
       $("adminLogin").style.display = "none";
       $("adminContent").style.display = "block";
       renderAdmin();
@@ -449,6 +465,35 @@ const drawRef = doc(db, "familydraw", "tirage2026");
   }
   $("loginBtn").addEventListener("click", login);
   $("adminCode").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+
+  async function changeAdminPassword() {
+    const current = $("currentAdminPassword").value;
+    const next = $("newAdminPassword").value;
+    const confirmNext = $("confirmAdminPassword").value;
+    const status = $("passwordStatus");
+    status.style.color = "var(--danger)";
+    if (current !== adminCode) { status.textContent = "Le code actuel est incorrect."; return; }
+    if (next.length < 4) { status.textContent = "Le nouveau code doit contenir au moins 4 caractères."; return; }
+    if (next !== confirmNext) { status.textContent = "Les deux nouveaux codes ne correspondent pas."; return; }
+    if (next === adminCode) { status.textContent = "Choisis un code différent de l'actuel."; return; }
+    const button = $("changeAdminPasswordBtn");
+    button.disabled = true;
+    try {
+      await setDoc(drawRef, { adminCode: next, updatedAt: new Date().toISOString() }, { merge: true });
+      adminCode = next;
+      $("currentAdminPassword").value = "";
+      $("newAdminPassword").value = "";
+      $("confirmAdminPassword").value = "";
+      status.style.color = "var(--green)";
+      status.textContent = "Code administrateur modifié et synchronisé avec Firebase.";
+    } catch (error) {
+      status.textContent = "Échec de l'enregistrement. Vérifie ta connexion Internet.";
+      console.error("Admin password update error:", error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+  $("changeAdminPasswordBtn").addEventListener("click", changeAdminPassword);
 
   function renderAdmin() {
     $("totalStat").textContent = PARTICIPANTS.length;
